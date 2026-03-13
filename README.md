@@ -1,36 +1,124 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Listings Map MVP
 
-## Getting Started
+Interactive Google Maps listing directory with admin approval workflow. Users submit business listings, admins approve/reject them, and approved listings appear on a synced map + sidebar.
 
-First, run the development server:
+## Features
+
+- **Interactive Map** -- Google Maps with clickable markers for each approved listing
+- **Synced Sidebar** -- List of listings that syncs with the map (click item to pan/zoom)
+- **Submission Form** -- Public form to submit new listings (name, address, category, description)
+- **Admin Panel** -- Auth-protected dashboard to approve, reject, or reset listings
+- **Metro Distance** -- Automatically calculates distance to nearest metro/transit station
+- **Geocoding** -- Addresses are automatically converted to coordinates via Google Geocoding API
+- **Responsive** -- Works on desktop and mobile
+
+## Tech Stack
+
+- **Next.js 14** (App Router, TypeScript)
+- **Google Maps JavaScript API** via `@react-google-maps/api`
+- **Supabase** (PostgreSQL + Auth)
+- **Tailwind CSS**
+- **Vercel-ready**
+
+## Setup
+
+### 1. Clone and install
+
+```bash
+git clone <repo-url>
+cd googlemaps-listings-mvp
+npm install
+```
+
+### 2. Set up Supabase
+
+1. Create a project at [supabase.com](https://supabase.com)
+2. Go to **SQL Editor** and run the contents of `supabase/schema.sql`
+3. Go to **Authentication > Users > Add User** and create an admin account (email + password)
+4. Copy your project URL, anon key, and service role key from **Settings > API**
+
+### 3. Set up Google Maps
+
+1. Go to [Google Cloud Console](https://console.cloud.google.com)
+2. Enable these APIs:
+   - Maps JavaScript API
+   - Geocoding API
+   - Places API
+3. Create an API key and restrict it to these APIs
+
+### 4. Configure environment
+
+```bash
+cp .env.example .env.local
+```
+
+Fill in your keys:
+
+```env
+GOOGLE_MAPS_API_KEY=AIza...
+NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=AIza...
+NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
+SUPABASE_SERVICE_ROLE_KEY=eyJ...
+```
+
+> Note: `GOOGLE_MAPS_API_KEY` is used server-side (geocoding, Places). `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is used client-side (map rendering). They can be the same key or separate keys with different restrictions.
+
+### 5. Run
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Pages
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Route | Description |
+|-------|-------------|
+| `/` | Main map view with sidebar |
+| `/submit` | Public listing submission form |
+| `/admin` | Admin panel (requires Supabase auth) |
 
-## Learn More
+## API Routes
 
-To learn more about Next.js, take a look at the following resources:
+| Method | Route | Description |
+|--------|-------|-------------|
+| `GET` | `/api/listings` | Fetch approved listings |
+| `POST` | `/api/listings` | Submit new listing (auto-geocodes + finds nearest metro) |
+| `PATCH` | `/api/admin/listings` | Update listing status (requires auth) |
+| `DELETE` | `/api/admin/listings?id=<uuid>` | Delete a listing (requires auth) |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deployment (Vercel)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Push to GitHub
+2. Import project in [Vercel](https://vercel.com)
+3. Add all environment variables from `.env.example`
+4. Deploy
 
-## Deploy on Vercel
+## Project Structure
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/
+  app/
+    page.tsx          # Map + sidebar (main page)
+    submit/page.tsx   # Listing submission form
+    admin/page.tsx    # Admin dashboard with auth
+    api/
+      listings/       # Public listing endpoints
+      admin/listings/ # Protected admin endpoints
+  components/
+    MapView.tsx       # Google Maps with markers + info windows
+    MapProvider.tsx   # LoadScript wrapper
+    ListingSidebar.tsx # Synced listing list
+    SubmitForm.tsx    # Listing submission form
+    AdminPanel.tsx    # Admin listing management
+  lib/
+    supabase.ts       # Supabase client setup
+    geocode.ts        # Google Geocoding API
+    metro.ts          # Nearest metro station finder
+  types/
+    listing.ts        # TypeScript types
+supabase/
+  schema.sql          # Database schema + RLS policies
+```
